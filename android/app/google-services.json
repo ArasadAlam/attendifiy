@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "463086548433",
+    "project_id": "attendify-7424b",
+    "storage_bucket": "attendify-7424b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:463086548433:android:2f4311f16e3b1e590d9cf0",
+        "android_client_info": {
+          "package_name": "com.milleniance.attendify"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBjq_3ahZLfs1SdsCe88ghwzLpvJp_4sCw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
