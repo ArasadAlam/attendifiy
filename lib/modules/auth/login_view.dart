@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../utils/app_theme.dart';
+import '../../utils/app_colors.dart';
 import 'login_controller.dart';
 
 class LoginView extends GetView<LoginController> {
@@ -9,6 +9,7 @@ class LoginView extends GetView<LoginController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: null,
       body: SafeArea(
         child: Column(
           children: [
@@ -23,7 +24,7 @@ class LoginView extends GetView<LoginController> {
                     Text(
                       textAlign: TextAlign.center,
                       "Smart attendance made simple and accurate",
-                      style: TextStyle(color: Colors.black87),
+                      style: TextStyle(color: Colors.black87, fontSize: 15),
                     ),
                     SizedBox(height: 35),
                   ],
@@ -46,22 +47,22 @@ class LoginView extends GetView<LoginController> {
                         "Welcome 👋",
                         style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 25),
 
                       TextField(
                         maxLength: 48,
-                        style: TextStyle(color: Colors.white),
+                        style: TextStyle(color: Colors.white, fontSize: 18),
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
                         controller: controller.emailController,
                         decoration: InputDecoration(
                           labelText: "Email",
                           counterText: "",
-                          labelStyle: TextStyle(color: Colors.white),
-                          floatingLabelStyle: TextStyle(color: Colors.white),
+                          labelStyle: TextStyle(color: Colors.white, fontSize: 18),
+                          floatingLabelStyle: TextStyle(color: Colors.white, fontSize: 18),
 
                           // 👇 add icon here
-                          prefixIcon: Icon(Icons.email, color: Colors.white),
+                          prefixIcon: Icon(Icons.email, color: Colors.white, size: 20),
                           prefixIconConstraints: BoxConstraints(minWidth: 30, minHeight: 30),
 
                           filled: false,
@@ -77,17 +78,17 @@ class LoginView extends GetView<LoginController> {
                       Obx(
                         () => TextField(
                           maxLength: 16,
-                          style: TextStyle(color: Colors.white),
+                          style: TextStyle(color: Colors.white, fontSize: 18),
                           controller: controller.passwordController,
                           obscureText: controller.isPasswordHidden.value,
                           decoration: InputDecoration(
                             labelText: "Password",
                             counterText: "",
-                            labelStyle: TextStyle(color: Colors.white),
-                            floatingLabelStyle: TextStyle(color: Colors.white),
+                            labelStyle: TextStyle(color: Colors.white, fontSize: 18),
+                            floatingLabelStyle: TextStyle(color: Colors.white, fontSize: 18),
 
                             // 👇 add icon here
-                            prefixIcon: Icon(Icons.password, color: Colors.white),
+                            prefixIcon: Icon(Icons.password, color: Colors.white, size: 20),
                             prefixIconConstraints: BoxConstraints(minWidth: 30, minHeight: 30),
 
                             // 👇 remove background
@@ -102,6 +103,7 @@ class LoginView extends GetView<LoginController> {
                               icon: Icon(
                                 controller.isPasswordHidden.value ? Icons.visibility_off : Icons.visibility,
                                 color: Colors.white,
+                                size: 20,
                               ),
                               onPressed: () {
                                 controller.isPasswordHidden.toggle();
@@ -111,11 +113,13 @@ class LoginView extends GetView<LoginController> {
                         ),
                       ),
 
+                      SizedBox(height: 3),
+
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(
                           onPressed: () {},
-                          child: Text("Forgot Password?", style: TextStyle(color: Colors.white)),
+                          child: Text("Forgot Password?", style: TextStyle(color: Colors.white, fontSize: 15)),
                         ),
                       ),
 

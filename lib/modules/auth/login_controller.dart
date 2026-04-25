@@ -58,8 +58,17 @@ class LoginController extends GetxController {
     // 🔥 Step 3: Save globally
     _appController.currentUser.value = user;
 
-    // 🚀 Step 4: Navigate
-    // Get.offAllNamed(AppRoutes.employee_dashboard);
-    Get.toNamed(AppRoutes.employeeDashboard);
+    // 🚀 Step 4: Navigate based on role
+    if (user.role == 'admin') {
+      // Navigate to Admin Dashboard
+      Get.toNamed(AppRoutes.adminDashboard);
+    } else if (user.role == 'employee') {
+      // Navigate to Employee Dashboard
+      Get.toNamed(AppRoutes.employeeDashboard);
+    } else {
+      // Unknown role
+      Get.snackbar("Error", "Unknown user role. Contact admin.");
+      return;
+    }
   }
 }

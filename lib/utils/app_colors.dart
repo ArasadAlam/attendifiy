@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
-  static const primary = Color(0xFF4F46E5); // vibrant indigo (more energetic)
+  static const primary = Color(0xFF2F7CDC); // vibrant indigo (more energetic)
   static const secondary = Color(0xFF06B6D4); // cyan (modern & fresh)
 
   // ✨ NEW BACKGROUND (warm & inviting)

@@ -1,6 +1,6 @@
 import 'package:attendify/routes/app_pages.dart';
 import 'package:attendify/routes/app_routes.dart';
-import 'package:attendify/utils/app_theme.dart';
+import 'package:attendify/utils/app_colors.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
