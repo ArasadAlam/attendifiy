@@ -20,5 +20,7 @@ class AppPages {
     GetPage(name: AppRoutes.adminDashboard, page: () => AdminDashboardView(), binding: AdminDashboardBinding()),
     GetPage(name: AppRoutes.employeeHistory, page: () => EmployeeHistory()),
     GetPage(name: AppRoutes.employeeHistoryAdmin, page: () => EmployeeHistoryAdmin()),
+
+
   ];
 }

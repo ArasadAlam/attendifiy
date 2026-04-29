@@ -4,4 +4,6 @@ class AppRoutes {
   static const String adminDashboard = '/admin_dashboard';
   static const String employeeHistory = '/employee_history';
   static const String employeeHistoryAdmin = '/employee_history_admin';
+
+
 }

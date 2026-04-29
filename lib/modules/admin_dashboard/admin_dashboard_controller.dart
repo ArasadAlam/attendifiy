@@ -1,126 +1,374 @@
-// lib/controllers/admin_controller.dart
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../data/models/attendance_model.dart';
 import '../../data/models/user_model.dart';
 import '../../services/attendance_service.dart';
-import '../../services/user_service.dart';
+import '../admin_dashboard/report_detail_view.dart';
 
 class AdminDashboardController extends GetxController {
   final AttendanceService _attendanceService = AttendanceService();
-  final UserService _userService = UserService();
 
-  var allEmployees = <UserModel>[].obs;
-  var todayAttendanceList = <AttendanceModel>[].obs;
-  var selectedDate = DateTime.now().obs;
-  var isLoading = false.obs;
-  var selectedEmployee = Rxn<UserModel>();
-  var employeeHistory = <AttendanceModel>[].obs;
+  // =========================
+  // 🔹 STATE VARIABLES
+  // =========================
 
-  // Report statistics
-  var totalEmployees = 0.obs;
-  var presentCount = 0.obs;
-  var lateCount = 0.obs;
-  var halfDayCount = 0.obs;
-  var notCheckedInCount = 0.obs;
-  var absentCount = 0.obs;
+  final isLoading = false.obs;
+
+  final selectedDate = DateTime.now().obs;
+  final selectedReportType = "daily".obs;
+
+  final selectedYear = DateTime.now().year.obs;
+  final selectedMonth = DateTime.now().month.obs;
+
+  final isTodayMode = true.obs;
+
+  final allEmployees = <UserModel>[].obs;
+  final attendanceList = <AttendanceModel>[].obs;
+
+  final selectedEmployee = Rxn<UserModel>();
+  final employeeHistory = <AttendanceModel>[].obs;
+
+  // =========================
+  // 🔹 REPORT STATS
+  // =========================
+
+  final totalEmployees = 0.obs;
+  final presentCount = 0.obs;
+  final lateCount = 0.obs;
+  final halfDayCount = 0.obs;
+  final absentCount = 0.obs;
+  final notCheckedInCount = 0.obs;
+
+  // =========================
+  // 🔹 LIFECYCLE
+  // =========================
 
   @override
   void onInit() {
     super.onInit();
-    loadDashboardData();
+    initializeDashboard();
+  }
+
+  Future<void> initializeDashboard() async {
+    await enableTodayMode();
+    await loadDashboardData();
   }
 
   Future<void> loadDashboardData() async {
-    await Future.wait([loadAllEmployees(), loadTodayAttendance()]);
+    try {
+      isLoading.value = true;
+
+      await loadAllEmployees();
+      await loadAttendanceData();
+    } catch (e) {
+      debugPrint("Dashboard load error: $e");
+    } finally {
+      isLoading.value = false;
+    }
   }
+
+  // =========================
+  // 🔥 MODE SWITCH (NEW CLEAN)
+  // =========================
+
+  Future<void> setDailyMode() async {
+    final today = DateTime.now();
+
+    selectedReportType.value = "daily";
+    selectedDate.value = DateTime(today.year, today.month, today.day);
+
+    isTodayMode.value = true;
+
+    await loadAttendanceData();
+  }
+
+  Future<void> setMonthlyMode() async {
+    selectedReportType.value = "monthly";
+    isTodayMode.value = false;
+
+    await loadAttendanceData();
+  }
+
+  // =========================
+  // 🔹 TODAY MODE
+  // =========================
+
+  Future<void> enableTodayMode() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    isTodayMode.value = true;
+    selectedReportType.value = "daily";
+
+    selectedDate.value = today;
+    selectedMonth.value = today.month;
+    selectedYear.value = today.year;
+  }
+
+  // =========================
+  // 🔹 LOAD EMPLOYEES
+  // =========================
 
   Future<void> loadAllEmployees() async {
     try {
-      isLoading.value = true;
       final employees = await _attendanceService.getAllUsers();
-      allEmployees.value = employees.where((e) => e.role == 'employee').toList();
+
+      allEmployees.value =
+          employees.where((e) => e.role == 'employee').toList();
+
       totalEmployees.value = allEmployees.length;
     } catch (e) {
-      print('Error loading employees: $e');
-    } finally {
-      isLoading.value = false;
+      debugPrint('Error loading employees: $e');
     }
   }
 
-  Future<void> loadTodayAttendance() async {
+  // =========================
+  // 🔹 LOAD ATTENDANCE DATA
+  // =========================
+
+  Future<void> loadAttendanceData() async {
     try {
-      isLoading.value = true;
-      final attendanceList = await _attendanceService.getTodayAttendanceForAll();
-      todayAttendanceList.value = attendanceList;
+      DateTime start;
+      DateTime end;
+
+      if (selectedReportType.value == "daily") {
+        start = DateTime(
+          selectedDate.value.year,
+          selectedDate.value.month,
+          selectedDate.value.day,
+        );
+        end = start.add(const Duration(days: 1));
+      } else {
+        start = DateTime(
+          selectedYear.value,
+          selectedMonth.value,
+          1,
+        );
+
+        end = DateTime(
+          selectedYear.value,
+          selectedMonth.value + 1,
+          1,
+        );
+      }
+
+      final rawList =
+      await _attendanceService.getAttendanceByDateRange(start, end);
+
+      // 👉 Latest record per user
+      final Map<String, AttendanceModel> latestMap = {};
+
+      for (var record in rawList) {
+        final existing = latestMap[record.userId];
+
+        if (existing == null || record.date.isAfter(existing.date)) {
+          latestMap[record.userId] = record;
+        }
+      }
+
+      attendanceList.value = latestMap.values.toList();
+
       calculateStatistics();
     } catch (e) {
-      print('Error loading today attendance: $e');
-    } finally {
-      isLoading.value = false;
+      debugPrint("Error loading attendance: $e");
     }
   }
+
+  // =========================
+  // 🔹 DATE CHANGE
+  // =========================
 
   Future<void> loadAttendanceByDate(DateTime date) async {
-    try {
-      isLoading.value = true;
-      selectedDate.value = date;
-      final attendanceList = await _attendanceService.getAttendanceByDate(date);
-      todayAttendanceList.value = attendanceList;
-      calculateStatistics();
-    } catch (e) {
-      print('Error loading attendance by date: $e');
-    } finally {
-      isLoading.value = false;
+    final normalizedDate = DateTime(date.year, date.month, date.day);
+
+    selectedDate.value = normalizedDate;
+
+    final now = DateTime.now();
+
+    isTodayMode.value =
+        normalizedDate.year == now.year &&
+            normalizedDate.month == now.month &&
+            normalizedDate.day == now.day;
+
+    selectedReportType.value = "daily";
+
+    await loadAttendanceData();
+  }
+
+  // =========================
+  // 🔹 CHANGE MONTH
+  // =========================
+
+  Future<void> changeMonth(int month) async {
+    selectedMonth.value = month;
+
+    await setMonthlyMode();
+  }
+
+  // =========================
+  // 🔹 CHANGE REPORT TYPE
+  // =========================
+
+  Future<void> changeReportType(String type) async {
+    if (type == "daily") {
+      await setDailyMode();
+    } else {
+      await setMonthlyMode();
     }
   }
 
-  void calculateStatistics() {
-    presentCount.value = todayAttendanceList.where((a) => a.status == 'present').length;
-    lateCount.value = todayAttendanceList.where((a) => a.status == 'late').length;
-    halfDayCount.value = todayAttendanceList.where((a) => a.status == 'half_day').length;
-    absentCount.value = todayAttendanceList.where((a) => a.status == 'absent').length;
+  // =========================
+  // 🔹 YEAR PICKER
+  // =========================
 
-    // Employees who have no attendance record or not checked in
-    final employeeIdsWithAttendance = todayAttendanceList.map((a) => a.userId).toList();
-    notCheckedInCount.value = allEmployees.where((e) => !employeeIdsWithAttendance.contains(e.id)).length;
+  Future<void> pickYear(BuildContext context) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime(selectedYear.value),
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now(),
+      initialDatePickerMode: DatePickerMode.year,
+    );
+
+    if (picked != null) {
+      selectedYear.value = picked.year;
+
+      if (selectedReportType.value == "monthly") {
+        await loadAttendanceData();
+      }
+    }
   }
+
+  // =========================
+  // 🔹 EMPLOYEE HISTORY
+  // =========================
 
   Future<void> loadEmployeeHistory(UserModel employee) async {
     try {
       isLoading.value = true;
+
       selectedEmployee.value = employee;
-      final history = await _attendanceService.getEmployeeAttendanceHistory(employee.id);
+
+      final history = await _attendanceService
+          .getEmployeeAttendanceHistory(employee.id);
+
+      history.sort((a, b) => b.date.compareTo(a.date));
+
       employeeHistory.value = history;
     } catch (e) {
-      print('Error loading employee history: $e');
+      debugPrint("Error loading history: $e");
     } finally {
       isLoading.value = false;
     }
   }
 
-  Future<void> updateEmployeeAttendance(AttendanceModel attendance) async {
+  // =========================
+  // 🔹 UPDATE ATTENDANCE
+  // =========================
+
+  Future<void> updateEmployeeAttendance(
+      AttendanceModel updatedAttendance) async {
     try {
       isLoading.value = true;
-      final success = await _attendanceService.updateAttendance(attendance);
-      if (success) {
-        Get.snackbar('Success', 'Attendance updated successfully');
-        await loadDashboardData();
-        if (selectedEmployee.value != null) {
-          await loadEmployeeHistory(selectedEmployee.value!);
-        }
-      } else {
-        Get.snackbar('Error', 'Failed to update attendance');
+
+      await _attendanceService.updateAttendance(updatedAttendance);
+
+      if (selectedEmployee.value != null) {
+        await loadEmployeeHistory(selectedEmployee.value!);
       }
+
+      await loadAttendanceData();
+
+      Get.snackbar("Success", "Attendance updated successfully");
     } catch (e) {
-      Get.snackbar('Error', e.toString());
+      Get.snackbar("Error", "Failed to update attendance");
     } finally {
       isLoading.value = false;
     }
   }
+
+  // =========================
+  // 🔹 STATISTICS
+  // =========================
+
+  void calculateStatistics() {
+    presentCount.value =
+        attendanceList.where((a) => a.status == 'present').length;
+
+    lateCount.value =
+        attendanceList.where((a) => a.status == 'late').length;
+
+    halfDayCount.value =
+        attendanceList.where((a) => a.status == 'half_day').length;
+
+    absentCount.value =
+        attendanceList.where((a) => a.status == 'absent').length;
+
+    final attendedIds = attendanceList.map((e) => e.userId).toSet();
+
+    notCheckedInCount.value =
+        allEmployees.where((e) => !attendedIds.contains(e.id)).length;
+  }
+
+  // =========================
+  // 🔹 FILTER NAVIGATION
+  // =========================
+
+  void openFilteredList(String type) {
+    List<AttendanceModel> filtered = [];
+
+    switch (type) {
+      case "Present":
+        filtered =
+            attendanceList.where((e) => e.status == 'present').toList();
+        break;
+
+      case "Late":
+        filtered =
+            attendanceList.where((e) => e.status == 'late').toList();
+        break;
+
+      case "Half Day":
+        filtered =
+            attendanceList.where((e) => e.status == 'half_day').toList();
+        break;
+
+      case "Absent":
+        filtered =
+            attendanceList.where((e) => e.status == 'absent').toList();
+        break;
+
+      case "Not Checked In":
+        final ids = attendanceList.map((e) => e.userId).toSet();
+
+        filtered = allEmployees
+            .where((e) => !ids.contains(e.id))
+            .map((e) => AttendanceModel(
+          id: '',
+          userId: e.id,
+          date: selectedDate.value,
+          status: 'not_checked_in',
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        ))
+            .toList();
+        break;
+
+      default:
+        filtered = attendanceList;
+    }
+
+    Get.to(() => ReportDetailView(
+      list: filtered,
+      title: type,
+      allEmployees: allEmployees,
+    ));
+  }
+
+  // =========================
+  // 🔹 HELPERS
+  // =========================
 
   String getStatusText(String status) {
     switch (status) {
